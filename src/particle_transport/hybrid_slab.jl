@@ -67,7 +67,7 @@ function hybrid_sn_sweep(s::HybridSlab,phi;bar=zeros(length(s.x)),order=64)
         for i in (right ? (1:n) : (n:-1:1))
             Q=copy(A[:,i]); Q[1]+=B[i]*u
             cell,out=flux_1D_BTE(u,s.t[i],h[i],Q,incoming,2,[1.0,sqrt(3.0)],[0.0,1.0,1.0],false)
-            P[:,i].+=d.*cell; J[:,i].+=d*u.*cell; K[:,i].+=d*u^2.*cell
+            P[:,i].+=d.*cell; J[:,i].+=d*u.*cell; K[:,i] .+= (d*u^2) .* cell
             edge=right ? i+1 : i
             F[edge]+=d*u*out; H[edge]+=d*u^2*out
             incoming=out
@@ -110,19 +110,19 @@ function hybrid_mc_sweep(s::HybridSlab,phi,rng;bar=zeros(length(s.x)),histories=
                 pos=s.x[i]+h[i]*sqrt(rand(rng))
             else
                 pos=s.x[i]+h[i]*rand(rng)
-                u=copysign(sqrt(rand(rng)),u); wt*=sign(u)
+                u=copysign(sqrt(max(rand(rng),eps(Float64))),u); wt*=sign(u)
             end
             births+=wt
         else
             side=(k-3n-1)÷2+1; kind=(k-3n-1)%2+1
             i=side==1 ? 1 : n; edge=side==1 ? 1 : n+1
             pos=s.x[edge]; sg=side==1 ? 1.0 : -1.0
-            u=sg*rand(rng)^(1/(kind+1))
+            u=sg*max(rand(rng),eps(Float64))^(1/(kind+1))
             kind==2 && (wt*=sg)
             F[edge]+=sg*wt; H[edge]+=abs(u)*wt
         end
         # Zero has probability zero in the mathematical distribution, but not RNG.
-        u==0 && (u=eps(Float64))
+        u==0 && (u=copysign(eps(Float64),u))
         tau=-log1p(-rand(rng))
         while 1<=i<=n
             edge=u>0 ? i+1 : i
