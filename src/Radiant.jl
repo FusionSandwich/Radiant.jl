@@ -86,6 +86,7 @@ module Radiant
         "sn_sweep_2D.jl",
         "sn_sweep_3D.jl",
         "sn_1D_bte.jl",
+        "hybrid_slab.jl",
         "sn_1D_bfp.jl",
         "sn_2D_bte.jl",
         "sn_2D_bfp.jl",

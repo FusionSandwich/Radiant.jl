@@ -1,0 +1,42 @@
+name: B5 native hybrid transport smoke
+on:
+  pull_request:
+    paths:
+      - 'src/particle_transport/hybrid_slab.jl'
+      - 'src/Radiant.jl'
+      - 'test/hybrid_b5.jl'
+      - 'benchmarks/hybrid_b5/**'
+      - '.github/workflows/hybrid_b5.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.10'
+      - name: Test native Julia
+        run: julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.test()'
+      - name: Native Radiant smoke
+        run: julia --project=. benchmarks/hybrid_b5/run_radiant.jl 20 32 4 10000 12 b5_results
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: b5
+          create-args: >-
+            python=3.12 openmc=0.16.0 numpy
+          init-shell: bash
+      - name: Native OpenMC smoke
+        shell: bash -el {0}
+        run: python benchmarks/hybrid_b5/run_openmc.py --results b5_results --replicas 4 --particles 10000 --batches 8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b5-native-smoke
+          path: |
+            b5_results/*.csv
+            b5_results/*.json
+            b5_results/*.npz
